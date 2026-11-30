@@ -1,0 +1,339 @@
+name: Browser release
+
+# The release train: when lightpanda-io/browser publishes a stable release,
+# pin it in npm/<platform> and packages/browser, release the platform packages
+# carrying its binaries, then release @lightpanda/browser pinning them.
+# Dispatched by the browser repository's release workflow, or by hand:
+#
+# - a new version with publish=false commits the bump to main and packs and
+#   tests everything, but releases nothing (a dry run);
+# - a new version with publish=true is a full release;
+# - the same version again only publishes what is still missing.
+#
+# The runbook is docs/releasing.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "the lightpanda-io/browser release to carry (X.Y.Z)"
+        required: true
+        type: string
+      publish:
+        description: "publish the platform packages and @lightpanda/browser (otherwise bump, pack and test only)"
+        default: false
+        type: boolean
+
+concurrency:
+  group: browser-release
+  cancel-in-progress: false
+
+env:
+  BROWSER_REPO: lightpanda-io/browser
+  NODE_VERSION: "22.23.4"
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      ref: ${{ steps.pr.outputs.ref || steps.head.outputs.ref }}
+      version: ${{ steps.versions.outputs.version }}
+      js_version: ${{ steps.versions.outputs.js_version }}
+    steps:
+      - name: Reject anything but a stable release
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+            echo "::error::$VERSION is not a stable X.Y.Z release; rc and nightly builds are not shipped"
+            exit 1
+          }
+
+      # A token of the release app, not the workflow's GITHUB_TOKEN: its
+      # commits and pull requests trigger CI, which the squash merge needs
+      # when main requires checks.
+      - name: Generate a repository token
+        id: token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: lightpanda-io
+          repositories: node-packages
+          permission-contents: write
+          permission-pull-requests: write
+
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ steps.token.outputs.token }}
+
+      - name: Enable Corepack
+        run: |
+          corepack enable
+          yarn set version 4.9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install dependencies
+        run: yarn install --immutable
+        env:
+          YARN_ENABLE_IMMUTABLE_INSTALLS: false
+
+      - name: Read the pinned version
+        id: pin
+        run: echo "version=$(node -p "require('./npm/linux-x64/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Reject a downgrade
+        env:
+          PIN: ${{ steps.pin.outputs.version }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          test "$PIN" = "$VERSION" && exit 0
+          older=$(printf '%s\n%s\n' "$PIN" "$VERSION" | sort -V | head -n1)
+          test "$older" = "$PIN" || {
+            echo "::error::$PIN is already pinned and $VERSION would be a downgrade; pinning an older release back is manual (docs/releasing.md)"
+            exit 1
+          }
+
+      # The dispatch comes from the release workflow, whose build jobs attach
+      # the assets; wait for all four, the platform packages ship nothing else.
+      - name: Wait for the release binaries
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          for attempt in $(seq 1 10); do
+            assets=$(gh release view "$VERSION" -R "$BROWSER_REPO" --json assets --jq '.assets[].name' 2>/dev/null || true)
+            ok=true
+            for asset in lightpanda-aarch64-linux lightpanda-aarch64-macos lightpanda-x86_64-linux lightpanda-x86_64-macos; do
+              grep -qx "$asset" <<< "$assets" || ok=false
+            done
+            test "$ok" = true && break
+            echo "the binaries of $VERSION are not all published yet; retrying in 30s"
+            sleep 30
+          done
+          test "$ok" = true || {
+            echo "::error::the four binaries of $VERSION never appeared on the release"
+            exit 1
+          }
+
+      - name: Bump the pin
+        if: steps.pin.outputs.version != inputs.version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          YARN_ENABLE_IMMUTABLE_INSTALLS: false
+        run: |
+          gh release download "$VERSION" -R "$BROWSER_REPO" -p lightpanda-x86_64-linux -O npm/linux-x64/lightpanda
+          chmod +x npm/linux-x64/lightpanda
+          npm/linux-x64/lightpanda version
+          node scripts/set-browser-version.mjs "$VERSION"
+          node packages/browser/scripts/generate-methods.mjs npm/linux-x64/lightpanda
+          yarn install
+          git add -A
+          git commit -m "chore: pin browser binary $VERSION"
+
+      # Rides the same release as the pin bump, and lets a dispatch on the
+      # already pinned version release the pending changesets without a new
+      # browser release.
+      - name: Consume the changesets
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          git config user.name "release-automation"
+          git config user.email "noreply@lightpanda.io"
+          printf -- '---\n"@lightpanda/browser": patch\n---\n\nbrowser binary updated to %s: https://github.com/lightpanda-io/browser/releases/tag/%s\n' \
+            "$VERSION" "$VERSION" > ".changeset/browser-binary-$VERSION.md"
+          changeset version
+
+      - name: Detect changes
+        id: changes
+        run: |
+          if git diff --quiet origin/main HEAD; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # The gate the missing pull request review would be: the packages must
+      # hold against the very binary that is about to ship on npm.
+      - name: Lint, typecheck and test
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          yarn lint
+          yarn typecheck
+          yarn test
+
+      # A pull request so branch protection holds: required checks run, and
+      # the merge is recorded. The train then continues on the merge commit.
+      - name: Open the pull request and merge it
+        id: pr
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          VERSION: ${{ inputs.version }}
+          PIN: ${{ steps.pin.outputs.version }}
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          branch="browser-release/$VERSION"
+          git push --force-with-lease origin "HEAD:refs/heads/$branch"
+          if test "$PIN" = "$VERSION"; then
+            title="chore: release @lightpanda/browser"
+          else
+            title="chore: pin browser binary $VERSION"
+          fi
+          printf '%s\n' \
+            "Automated release train for lightpanda-io/browser $VERSION (publish=$PUBLISH)." \
+            "" \
+            "- pins the platform packages and the optionalDependencies of @lightpanda/browser" \
+            "- regenerates src/methods.ts from the binary" \
+            "- consumes the pending changesets" \
+            "" \
+            "The train keeps publishing only from the merge of this pull request." \
+            > /tmp/train-body.md
+          number=$(gh pr list --head "$branch" --json number --jq '.[0].number')
+          if test -z "$number"; then
+            gh pr create --base main --head "$branch" --title "$title" --body-file /tmp/train-body.md
+            number=$(gh pr list --head "$branch" --json number --jq '.[0].number')
+          fi
+          gh pr merge "$number" --squash --auto --delete-branch \
+            || gh pr merge "$number" --squash --delete-branch
+          state=
+          for attempt in $(seq 1 60); do
+            state=$(gh pr view "$number" --json state --jq .state)
+            test "$state" = MERGED && break
+            sleep 30
+          done
+          test "$state" = MERGED || {
+            echo "::error::pull request #$number did not merge within 30 minutes; merge it by hand, then dispatch version=$VERSION publish=$PUBLISH again for the publish-only path"
+            exit 1
+          }
+          echo "ref=$(gh pr view "$number" --json mergeCommit --jq .mergeCommit.oid)" >> "$GITHUB_OUTPUT"
+
+      - name: Use main as is
+        id: head
+        if: steps.changes.outputs.changed == 'false'
+        run: echo "ref=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Collect the released versions
+        id: versions
+        run: |
+          echo "version=$(node -p "require('./npm/linux-x64/package.json').version")" >> "$GITHUB_OUTPUT"
+          echo "js_version=$(node -p "require('./packages/browser/package.json').version")" >> "$GITHUB_OUTPUT"
+
+  packages:
+    needs: bump
+    uses: ./.github/workflows/reusable-platform-packages.yml
+    with:
+      ref: ${{ needs.bump.outputs.ref }}
+      publish: ${{ inputs.publish }}
+    secrets: inherit
+
+  publish-js:
+    name: Publish @lightpanda/browser
+    needs: [bump, packages]
+    if: inputs.publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      id-token: write # npm provenance
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.bump.outputs.ref }}
+
+      - name: Enable Corepack
+        run: |
+          corepack enable
+          yarn set version 4.9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          registry-url: https://registry.npmjs.org
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      # The optionalDependencies pin the platform packages exactly; a
+      # @lightpanda/browser install degrades without them.
+      - name: Wait for the platform packages
+        env:
+          VERSION: ${{ needs.bump.outputs.version }}
+        run: |
+          for attempt in $(seq 1 15); do
+            ok=true
+            for platform in linux-x64 linux-arm64 darwin-x64 darwin-arm64; do
+              npm view "@lightpanda/browser-$platform@$VERSION" version >/dev/null 2>&1 || ok=false
+            done
+            test "$ok" = true && break
+            echo "the platform packages of $VERSION are not all on npm yet; retrying in 20s"
+            sleep 20
+          done
+          test "$ok" = true || {
+            echo "::error::the @lightpanda/browser-* packages of $VERSION are missing on npm"
+            exit 1
+          }
+
+      # Idempotent: versions already on npm are skipped by changeset publish.
+      - name: Publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: "true"
+        run: |
+          yarn build
+          changeset publish
+
+  verify:
+    name: Verify the npm install
+    needs: [bump, publish-js]
+    if: inputs.publish
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+          - runner: ubuntu-24.04-arm
+          - runner: macos-14
+          - runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.bump.outputs.ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # Outside the checkout, so the workspace cannot shadow the install, and
+      # from the registry, so what users get is what is tested.
+      - name: Install @lightpanda/browser from npm and smoke test it
+        env:
+          LIGHTPANDA_BIN: ""
+          VERSION: ${{ needs.bump.outputs.js_version }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/pkgtest" && cd "$RUNNER_TEMP/pkgtest"
+          npm init -y >/dev/null && npm pkg set type=module
+          for attempt in $(seq 1 5); do
+            if npm install "@lightpanda/browser@$VERSION"; then
+              break
+            fi
+            if test "$attempt" = 5; then
+              echo "::error::@lightpanda/browser@$VERSION is not on npm"
+              exit 1
+            fi
+            echo "@lightpanda/browser@$VERSION is not on npm yet; retrying in 15s"
+            sleep 15
+          done
+          cp "$GITHUB_WORKSPACE/packages/browser/test/smoke.mjs" .
+          node smoke.mjs
