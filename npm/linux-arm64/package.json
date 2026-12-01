@@ -1,6 +1,6 @@
 {
   "name": "@lightpanda/browser-linux-arm64",
-  "version": "0.4.1",
+  "version": "1.0.6",
   "description": "Lightpanda browser binary for Linux arm64. Installed by @lightpanda/browser; do not depend on it directly.",
   "license": "AGPL-3.0",
   "homepage": "https://lightpanda.io",
