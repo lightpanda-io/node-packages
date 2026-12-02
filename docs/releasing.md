@@ -1,6 +1,6 @@
 # Releasing
 
-`@lightpanda/browser` releases ship the browser binaries: the npm/<platform>
+`@lightpanda/browser` releases ship the browser binaries: the packages/<platform>
 packages carry them and `packages/browser` pins them exactly as optional
 dependencies. The release train, [browser-release.yml], runs them all.
 
@@ -10,7 +10,7 @@ A stable [lightpanda-io/browser] release `X.Y.Z` (never `-rc`, never nightly)
 either is dispatched by their release workflow, or is dispatched by hand from
 the Actions tab. The train then:
 
-1. **Bumps the pin** — `npm/*/package.json`, the optionalDependencies of
+1. **Bumps the pin** — `packages/<platform>/package.json`, the optionalDependencies of
    `packages/browser`, `src/methods.ts` regenerated from the binary,
    `yarn.lock` — and consumes the pending changesets (the pin bump is a
    `patch` change). It validates (`yarn lint`, `typecheck`, `test`) against

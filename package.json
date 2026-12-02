@@ -6,13 +6,13 @@
   "author": "Nicolas Rigaudiere <nicolas@tonalogic.io>",
   "license": "Apache-2.0",
   "workspaces": [
-    "packages/*"
+    "packages/browser"
   ],
   "resolutions": {
-    "@lightpanda/browser-darwin-arm64": "portal:./npm/darwin-arm64",
-    "@lightpanda/browser-darwin-x64": "portal:./npm/darwin-x64",
-    "@lightpanda/browser-linux-arm64": "portal:./npm/linux-arm64",
-    "@lightpanda/browser-linux-x64": "portal:./npm/linux-x64"
+    "@lightpanda/browser-darwin-arm64": "portal:./packages/darwin-arm64",
+    "@lightpanda/browser-darwin-x64": "portal:./packages/darwin-x64",
+    "@lightpanda/browser-linux-arm64": "portal:./packages/linux-arm64",
+    "@lightpanda/browser-linux-x64": "portal:./packages/linux-x64"
   },
   "repository": {
     "type": "git",

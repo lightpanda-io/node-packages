@@ -45,8 +45,8 @@ jobs:
       - name: Read the pinned version
         id: version
         run: |
-          version=$(node -p "require('./npm/linux-x64/package.json').version")
-          for manifest in npm/*/package.json; do
+          version=$(node -p "require('./packages/linux-x64/package.json').version")
+          for manifest in packages/darwin-*/package.json packages/linux-*/package.json; do
             test "$(node -p "require('./$manifest').version")" = "$version" || {
               echo "::error::$manifest is not at $version"
               exit 1
@@ -66,10 +66,10 @@ jobs:
             plat="${pair%%:*}"
             asset="lightpanda-${pair##*:}"
             gh release download "${{ steps.version.outputs.version }}" -R "$BROWSER_REPO" \
-              -p "$asset" -O "npm/$plat/lightpanda"
-            chmod +x "npm/$plat/lightpanda"
+              -p "$asset" -O "packages/$plat/lightpanda"
+            chmod +x "packages/$plat/lightpanda"
           done
-          ./npm/linux-x64/lightpanda version
+          ./packages/linux-x64/lightpanda version
 
       - name: Build @lightpanda/browser
         run: |
@@ -81,7 +81,7 @@ jobs:
       - name: Pack
         run: |
           mkdir tarballs
-          for dir in npm/*/ packages/browser/; do
+          for dir in packages/darwin-*/ packages/linux-*/ packages/browser/; do
             npm pack "./$dir" --pack-destination tarballs
           done
           ls -la tarballs

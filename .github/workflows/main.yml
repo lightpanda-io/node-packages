@@ -80,17 +80,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version=$(node -p "require('./npm/linux-x64/package.json').version")
+          version=$(node -p "require('./packages/linux-x64/package.json').version")
           gh release download "$version" -R lightpanda-io/browser \
-            -p lightpanda-x86_64-linux -O npm/linux-x64/lightpanda
-          chmod +x npm/linux-x64/lightpanda
+            -p lightpanda-x86_64-linux -O packages/linux-x64/lightpanda
+          chmod +x packages/linux-x64/lightpanda
       - name: Install dependencies
         run: yarn install --immutable
         env:
           YARN_ENABLE_IMMUTABLE_INSTALLS: false
       - name: Check the generated tool methods
         run: |
-          node packages/browser/scripts/generate-methods.mjs npm/linux-x64/lightpanda
+          node packages/browser/scripts/generate-methods.mjs packages/linux-x64/lightpanda
           git diff --exit-code -- packages/browser/src/methods.ts || {
             echo "::error::src/methods.ts is out of date: run scripts/generate-methods.mjs and commit the result"
             exit 1

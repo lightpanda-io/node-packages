@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Set the browser release the npm/<platform> packages carry and packages/browser pins.
+// Set the browser release the platform packages carry and packages/browser pins.
 // Usage: node scripts/set-browser-version.mjs 0.4.2
 
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -19,8 +19,11 @@ const update = (path, change) => {
   writeFileSync(path, `${JSON.stringify(manifest, null, 2)}\n`)
 }
 
-for (const platform of readdirSync(join(root, 'npm'))) {
-  update(join(root, 'npm', platform, 'package.json'), manifest => {
+for (const dir of readdirSync(join(root, 'packages'))) {
+  const path = join(root, 'packages', dir, 'package.json')
+  const manifest = JSON.parse(readFileSync(path, 'utf8'))
+  if (!manifest.os) continue
+  update(path, manifest => {
     manifest.version = version
   })
 }
