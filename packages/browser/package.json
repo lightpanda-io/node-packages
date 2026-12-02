@@ -66,9 +66,9 @@
     "yargs": "^18.0.0"
   },
   "optionalDependencies": {
-    "@lightpanda/browser-darwin-arm64": "0.4.1",
-    "@lightpanda/browser-darwin-x64": "0.4.1",
-    "@lightpanda/browser-linux-arm64": "0.4.1",
-    "@lightpanda/browser-linux-x64": "0.4.1"
+    "@lightpanda/browser-darwin-arm64": "1.0.6",
+    "@lightpanda/browser-darwin-x64": "1.0.6",
+    "@lightpanda/browser-linux-arm64": "1.0.6",
+    "@lightpanda/browser-linux-x64": "1.0.6"
   }
 }
