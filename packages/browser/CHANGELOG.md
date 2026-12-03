@@ -1,5 +1,31 @@
 # @lightpanda/browser
 
+## 2.0.0
+
+### Major Changes
+
+- [#39](https://github.com/lightpanda-io/node-packages/pull/39) [`8859020`](https://github.com/lightpanda-io/node-packages/commit/8859020ef243f4615a7027fd7e7d6fef22e3e2b5) Thanks [@arrufat](https://github.com/arrufat)! - - Feat: the platform packages carry browser 1.0.6 instead of 0.4.1
+
+  - Feat: `Browser` / `Session` methods for the browser tools added since 0.4.1: `acceptCookies`, `callPageTool`, `classify`, `download`, `login`, `pageTools`, `popups` and `run`, plus their new options (`goto`'s `waitUntil: 'settled'`, among others)
+
+- [#35](https://github.com/lightpanda-io/node-packages/pull/35) [`0fb2ccd`](https://github.com/lightpanda-io/node-packages/commit/0fb2ccd6824c6b70dfb55ea22467be24e6f0afb6) Thanks [@arrufat](https://github.com/arrufat)! - - Feat: the browser binary ships in optional platform packages (`@lightpanda/browser-<platform>-<arch>`), so no separate install is needed; `npx @lightpanda/browser install` still takes precedence, but a binary a 1.x `install` left behind now comes after the bundled one
+
+  - Feat: `findBinary` and `bundledBrowserVersion` exports
+  - `lightpanda.fetch` runs the binary without a shell and without blocking, and no longer fails on output over 1 MiB. A missing or failing binary now rejects with a `ProcessError` instead of exiting the process
+  - The `exports` map only resolves deep imports with their extension: `@lightpanda/browser/dist/index` becomes `@lightpanda/browser/dist/index.js` (or `index.cjs`). The root import is unchanged.
+
+- [#35](https://github.com/lightpanda-io/node-packages/pull/35) [`0fb2ccd`](https://github.com/lightpanda-io/node-packages/commit/0fb2ccd6824c6b70dfb55ea22467be24e6f0afb6) Thanks [@arrufat](https://github.com/arrufat)! - - Feat: high-level `Browser` / `Session` API driving the browser tools (the MCP tool set: `goto`, `markdown`, `extract`, `click`, `fill`, ...) with typed methods
+
+  - Feat: `CDPServer` and `BiDiServer` to run `lightpanda serve` for Puppeteer, Playwright and WebDriver BiDi clients
+  - Feat: `dump` and `runScript` for one-shot page dumps and saved script replays, with typed browser options
+  - `lightpanda.fetch` and `lightpanda.serve` are unchanged
+
+- [#37](https://github.com/lightpanda-io/node-packages/pull/37) [`d8d0903`](https://github.com/lightpanda-io/node-packages/commit/d8d09030f82357e799a4e6657fb11754ecd3f01c) Thanks [@arrufat](https://github.com/arrufat)! - Feat: `Browser.launch`, `CDPServer.launch` and `BiDiServer.launch` take a `stderr` stream that receives the browser's log
+
+### Patch Changes
+
+- browser binary updated to 1.0.6: https://github.com/lightpanda-io/browser/releases/tag/1.0.6
+
 ## 1.6.0
 
 ### Minor Changes
