@@ -257,6 +257,11 @@ jobs:
       ref: ${{ needs.bump.outputs.ref }}
       publish: ${{ inputs.publish }}
     secrets: inherit
+    # The nested publish job mints an OIDC token for npm provenance; a call
+    # only passes down what its permissions declare.
+    permissions:
+      contents: read
+      id-token: write
 
   publish-js:
     name: Publish @lightpanda/browser

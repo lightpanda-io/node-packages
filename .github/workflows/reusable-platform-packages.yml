@@ -6,7 +6,8 @@ name: Reusable platform packages
 # manual dispatch, and by browser-release.yml for a release. Publishing only
 # happens when the caller passes publish=true, and is idempotent: platform
 # packages already on npm are skipped. Callers must pass `secrets: inherit`
-# for NPM_TOKEN.
+# for NPM_TOKEN, and grant the call `contents: read` and `id-token: write`:
+# the nested publish job mints an OIDC token for npm provenance.
 
 on:
   workflow_call:
