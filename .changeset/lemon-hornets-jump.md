@@ -1,5 +1,5 @@
 ---
-"@lightpanda/browser": minor
+"@lightpanda/browser": major
 ---
 
 - Feat: the browser binary ships in optional platform packages (`@lightpanda/browser-<platform>-<arch>`), so no separate install is needed; `npx @lightpanda/browser install` still takes precedence, but a binary a 1.x `install` left behind now comes after the bundled one
