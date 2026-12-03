@@ -165,7 +165,7 @@ jobs:
           if test "$CONSUME_PENDING" != true; then
             find .changeset -maxdepth 1 -name '*.md' ! -name "browser-binary-$VERSION.md" -exec mv {} "$parked/" \;
           fi
-          changeset version
+          yarn changeset version
           find "$parked" -name '*.md' -exec mv {} .changeset/ \;
           rmdir "$parked"
 
@@ -318,7 +318,7 @@ jobs:
           NPM_CONFIG_PROVENANCE: "true"
         run: |
           yarn build
-          changeset publish
+          yarn changeset publish
 
   verify:
     name: Verify the npm install
