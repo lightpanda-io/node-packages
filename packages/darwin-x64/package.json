@@ -1,22 +1,19 @@
 {
-  "name": "@lightpanda/browser-linux-x64",
+  "name": "@lightpanda/browser-darwin-x64",
   "version": "1.0.6",
-  "description": "Lightpanda browser binary for Linux x64. Installed by @lightpanda/browser; do not depend on it directly.",
+  "description": "Lightpanda browser binary for macOS x64. Installed by @lightpanda/browser; do not depend on it directly.",
   "license": "AGPL-3.0",
   "homepage": "https://lightpanda.io",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/lightpanda-io/node-packages.git",
-    "directory": "npm/linux-x64"
+    "directory": "packages/darwin-x64"
   },
   "os": [
-    "linux"
+    "darwin"
   ],
   "cpu": [
     "x64"
-  ],
-  "libc": [
-    "glibc"
   ],
   "files": [
     "lightpanda"

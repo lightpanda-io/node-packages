@@ -1,0 +1,218 @@
+name: Reusable platform packages
+
+# Pack @lightpanda/browser and the @lightpanda/browser-<platform> packages with
+# the binaries of the browser release pinned at ref, and test the install on
+# each platform. Called by platform-packages.yml on every push to main and on
+# manual dispatch, and by browser-release.yml for a release. Publishing only
+# happens when the caller passes publish=true, and is idempotent: platform
+# packages already on npm are skipped. Callers must pass `secrets: inherit`
+# for NPM_TOKEN.
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: "the commit carrying the pinned browser release"
+        required: true
+        type: string
+      publish:
+        description: "publish the platform packages to npm (otherwise pack and test only)"
+        default: false
+        type: boolean
+
+env:
+  BROWSER_REPO: lightpanda-io/browser
+  NODE_VERSION: "22.23.4"
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Enable Corepack
+        run: |
+          corepack enable
+          yarn set version 4.9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Read the pinned version
+        id: version
+        run: |
+          version=$(node -p "require('./packages/linux-x64/package.json').version")
+          for manifest in packages/darwin-*/package.json packages/linux-*/package.json; do
+            test "$(node -p "require('./$manifest').version")" = "$version" || {
+              echo "::error::$manifest is not at $version"
+              exit 1
+            }
+          done
+          test "$(node -p "Object.values(require('./packages/browser/package.json').optionalDependencies).every(v => v === '$version')")" = true || {
+            echo "::error::packages/browser pins another version than $version"
+            exit 1
+          }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Download the release binaries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for pair in linux-x64:x86_64-linux linux-arm64:aarch64-linux darwin-arm64:aarch64-macos darwin-x64:x86_64-macos; do
+            plat="${pair%%:*}"
+            asset="lightpanda-${pair##*:}"
+            gh release download "${{ steps.version.outputs.version }}" -R "$BROWSER_REPO" \
+              -p "$asset" -O "packages/$plat/lightpanda"
+            chmod +x "packages/$plat/lightpanda"
+          done
+          ./packages/linux-x64/lightpanda version
+
+      - name: Build @lightpanda/browser
+        run: |
+          yarn install --immutable
+          yarn build
+        env:
+          YARN_ENABLE_IMMUTABLE_INSTALLS: false
+
+      - name: Pack
+        run: |
+          mkdir tarballs
+          for dir in packages/darwin-*/ packages/linux-*/ packages/browser/; do
+            npm pack "./$dir" --pack-destination tarballs
+          done
+          ls -la tarballs
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tarballs
+          path: tarballs/*.tgz
+
+  test:
+    needs: pack
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            plat: linux-x64
+          - runner: ubuntu-24.04-arm
+            plat: linux-arm64
+          - runner: macos-14
+            plat: darwin-arm64
+          - runner: macos-15-intel
+            plat: darwin-x64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: tarballs
+          path: tarballs
+
+      # Outside the checkout, so the workspace cannot shadow the install. Both
+      # tarballs in one install satisfy the exact optional dependency pin.
+      - name: Install the tarballs into a clean project
+        run: |
+          mkdir -p "$RUNNER_TEMP/pkgtest" && cd "$RUNNER_TEMP/pkgtest"
+          npm init -y >/dev/null && npm pkg set type=module
+          npm install "$GITHUB_WORKSPACE"/tarballs/lightpanda-browser-[0-9]*.tgz \
+            "$GITHUB_WORKSPACE"/tarballs/lightpanda-browser-${{ matrix.plat }}-*.tgz
+          cp "$GITHUB_WORKSPACE/packages/browser/test/smoke.mjs" .
+
+      - name: Smoke test
+        env:
+          LIGHTPANDA_BIN: ""
+        run: |
+          cd "$RUNNER_TEMP/pkgtest"
+          node smoke.mjs
+          node -e "console.log(require('@lightpanda/browser').bundledBrowserVersion())"
+
+  runtimes:
+    needs: pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: tarballs
+          path: tarballs
+
+      - name: Install the tarballs into a clean project
+        run: |
+          mkdir -p "$RUNNER_TEMP/pkgtest" && cd "$RUNNER_TEMP/pkgtest"
+          npm init -y >/dev/null && npm pkg set type=module
+          npm install "$GITHUB_WORKSPACE"/tarballs/lightpanda-browser-[0-9]*.tgz \
+            "$GITHUB_WORKSPACE"/tarballs/lightpanda-browser-linux-x64-*.tgz
+          cp "$GITHUB_WORKSPACE/packages/browser/test/smoke.mjs" .
+
+      - name: Deno
+        run: cd "$RUNNER_TEMP/pkgtest" && deno run -A smoke.mjs
+
+      - name: Bun
+        run: cd "$RUNNER_TEMP/pkgtest" && bun smoke.mjs
+
+  publish:
+    needs: [test, runtimes]
+    if: inputs.publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      id-token: write # npm provenance
+      contents: read
+    steps:
+      # registry-url makes setup-node write an .npmrc that reads NODE_AUTH_TOKEN.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          registry-url: https://registry.npmjs.org
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: tarballs
+          path: tarballs
+
+      # @lightpanda/browser itself is released by browser-release.yml, the
+      # release train. NPM_TOKEN is a secret of the npm environment. Already
+      # published versions are skipped, so an interrupted release can be
+      # replayed by dispatching the same version again.
+      - name: Publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          for tgz in tarballs/lightpanda-browser-linux-*.tgz tarballs/lightpanda-browser-darwin-*.tgz; do
+            base=$(basename "$tgz" .tgz)
+            pkg="${base#lightpanda-}"
+            pkg="${pkg%-*}"
+            if npm view "@lightpanda/$pkg@${base##*-}" version >/dev/null 2>&1; then
+              echo "$base is already on npm; skipping"
+              continue
+            fi
+            npm publish "$tgz" --access public --provenance
+          done

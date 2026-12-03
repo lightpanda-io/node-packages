@@ -804,30 +804,30 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@lightpanda/browser-darwin-arm64@portal:./npm/darwin-arm64::locator=%40lightpanda%2Fnode-packages%40workspace%3A.":
+"@lightpanda/browser-darwin-arm64@portal:./packages/darwin-arm64::locator=%40lightpanda%2Fnode-packages%40workspace%3A.":
   version: 0.0.0-use.local
-  resolution: "@lightpanda/browser-darwin-arm64@portal:./npm/darwin-arm64::locator=%40lightpanda%2Fnode-packages%40workspace%3A."
+  resolution: "@lightpanda/browser-darwin-arm64@portal:./packages/darwin-arm64::locator=%40lightpanda%2Fnode-packages%40workspace%3A."
   conditions: os=darwin & cpu=arm64
   languageName: node
   linkType: soft
 
-"@lightpanda/browser-darwin-x64@portal:./npm/darwin-x64::locator=%40lightpanda%2Fnode-packages%40workspace%3A.":
+"@lightpanda/browser-darwin-x64@portal:./packages/darwin-x64::locator=%40lightpanda%2Fnode-packages%40workspace%3A.":
   version: 0.0.0-use.local
-  resolution: "@lightpanda/browser-darwin-x64@portal:./npm/darwin-x64::locator=%40lightpanda%2Fnode-packages%40workspace%3A."
+  resolution: "@lightpanda/browser-darwin-x64@portal:./packages/darwin-x64::locator=%40lightpanda%2Fnode-packages%40workspace%3A."
   conditions: os=darwin & cpu=x64
   languageName: node
   linkType: soft
 
-"@lightpanda/browser-linux-arm64@portal:./npm/linux-arm64::locator=%40lightpanda%2Fnode-packages%40workspace%3A.":
+"@lightpanda/browser-linux-arm64@portal:./packages/linux-arm64::locator=%40lightpanda%2Fnode-packages%40workspace%3A.":
   version: 0.0.0-use.local
-  resolution: "@lightpanda/browser-linux-arm64@portal:./npm/linux-arm64::locator=%40lightpanda%2Fnode-packages%40workspace%3A."
+  resolution: "@lightpanda/browser-linux-arm64@portal:./packages/linux-arm64::locator=%40lightpanda%2Fnode-packages%40workspace%3A."
   conditions: os=linux & cpu=arm64 & libc=glibc
   languageName: node
   linkType: soft
 
-"@lightpanda/browser-linux-x64@portal:./npm/linux-x64::locator=%40lightpanda%2Fnode-packages%40workspace%3A.":
+"@lightpanda/browser-linux-x64@portal:./packages/linux-x64::locator=%40lightpanda%2Fnode-packages%40workspace%3A.":
   version: 0.0.0-use.local
-  resolution: "@lightpanda/browser-linux-x64@portal:./npm/linux-x64::locator=%40lightpanda%2Fnode-packages%40workspace%3A."
+  resolution: "@lightpanda/browser-linux-x64@portal:./packages/linux-x64::locator=%40lightpanda%2Fnode-packages%40workspace%3A."
   conditions: os=linux & cpu=x64 & libc=glibc
   languageName: node
   linkType: soft
