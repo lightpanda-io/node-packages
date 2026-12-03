@@ -1,5 +1,5 @@
 ---
-"@lightpanda/browser": minor
+"@lightpanda/browser": major
 ---
 
 - Feat: the platform packages carry browser 1.0.6 instead of 0.4.1

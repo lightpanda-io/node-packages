@@ -1,5 +1,5 @@
 ---
-"@lightpanda/browser": minor
+"@lightpanda/browser": major
 ---
 
 - Feat: high-level `Browser` / `Session` API driving the browser tools (the MCP tool set: `goto`, `markdown`, `extract`, `click`, `fill`, ...) with typed methods
