@@ -103,7 +103,7 @@ jobs:
             plat: linux-x64
           - runner: ubuntu-24.04-arm
             plat: linux-arm64
-          - runner: macos-14
+          - runner: macos-15
             plat: darwin-arm64
           - runner: macos-15-intel
             plat: darwin-x64
