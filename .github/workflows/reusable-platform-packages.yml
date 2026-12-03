@@ -215,5 +215,7 @@ jobs:
               echo "$base is already on npm; skipping"
               continue
             fi
-            npm publish "$tgz" --access public --provenance
+            # ./ makes the tarball an unambiguous file spec: npm would otherwise
+            # parse tarballs/<name>.tgz as a GitHub shorthand and try git ls-remote.
+            npm publish "./$tgz" --access public --provenance
           done
