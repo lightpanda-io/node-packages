@@ -43,7 +43,8 @@ is therefore safe: it republishes only what is missing.
   only.
 - **Release** — dispatch `version=X.Y.Z publish=true`.
 - **Recovery** — dispatch the same `version` and `publish=true` again: only
-  the missing pieces are published.
+  the missing pieces are published, and an already staged version ships
+  unchanged.
 - **Ship pending feature changesets** — dispatch the currently pinned
   `version` with `publish=true` and `consume_pending_changesets=true`: no
   re-pin, just a new `@lightpanda/browser` release consuming the changesets.

@@ -149,16 +149,31 @@ jobs:
       # Rides the same release as the pin bump, and lets a manual dispatch on
       # the already pinned version release the pending changesets without a new
       # browser release.
-      - name: Bump @lightpanda/browser
+      - name: Prepare the @lightpanda/browser release
         env:
           GITHUB_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
+          PIN: ${{ steps.pin.outputs.version }}
           CONSUME_PENDING: ${{ inputs.consume_pending_changesets }}
         run: |
           git config user.name "release-automation"
           git config user.email "noreply@lightpanda.io"
-          printf -- '---\n"@lightpanda/browser": patch\n---\n\nbrowser binary updated to %s: https://github.com/lightpanda-io/browser/releases/tag/%s\n' \
-            "$VERSION" "$VERSION" > ".changeset/browser-binary-$VERSION.md"
+
+          # The train's changeset is only written when the ride releases something:
+          # a moved browser pin, or pending changesets to consume. A recovery
+          # re-dispatch adds nothing, so changeset publish ships the staged version.
+          pending=false
+          if find .changeset -maxdepth 1 -name '*.md' ! -name 'README.md' -print -quit | grep -q .; then
+            pending=true
+          fi
+          if test "$PIN" != "$VERSION" || { test "$CONSUME_PENDING" = true && test "$pending" = true; }; then
+            printf -- '---\n"@lightpanda/browser": patch\n---\n\nbrowser binary updated to %s: https://github.com/lightpanda-io/browser/releases/tag/%s\n' \
+              "$VERSION" "$VERSION" > ".changeset/browser-binary-$VERSION.md"
+          else
+            echo "nothing to release: the pin is unchanged and no changesets are pending"
+            exit 0
+          fi
+
           # A ride carrying a browser release bumps patch only: pending feature changesets
           # are parked out of `changeset version`'s way and stay pending for a feature ride.
           parked=$(mktemp -d)
