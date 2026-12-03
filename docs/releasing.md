@@ -12,9 +12,11 @@ the Actions tab. The train then:
 
 1. **Bumps the pin** — `packages/<platform>/package.json`, the optionalDependencies of
    `packages/browser`, `src/methods.ts` regenerated from the binary,
-   `yarn.lock` — and consumes the pending changesets (the pin bump is a
-   `patch` change). It validates (`yarn lint`, `typecheck`, `test`) against
-   the new binary, then lands everything as one squash pull request.
+   `yarn.lock` — and bumps `@lightpanda/browser` with a patch changeset
+   (pending feature changesets stay pending unless the dispatch sets
+   `consume_pending_changesets`). It validates (`yarn lint`, `typecheck`,
+   `test`) against the new binary, then lands everything as one squash pull
+   request.
 2. **Packs and tests** the packages with the release's binaries: a clean
    install of the tarballs on all four platforms, plus Deno and Bun.
 3. **Publishes the platform packages** — `@lightpanda/browser-<platform>` at
@@ -35,6 +37,7 @@ is therefore safe: it republishes only what is missing.
 | --- | --- |
 | `version` | the lightpanda-io/browser release to carry, `X.Y.Z` |
 | `publish` | `false` (default) bumps, packs and tests without publishing; `true` releases |
+| `consume_pending_changesets` | `false` (default) bumps `@lightpanda/browser` patch for the carried binary and leaves the pending feature changesets pending; `true` also consumes them |
 
 - **Dry run** — dispatch `version=X.Y.Z publish=false`: land and test the bump
   only.
@@ -42,9 +45,10 @@ is therefore safe: it republishes only what is missing.
 - **Recovery** — dispatch the same `version` and `publish=true` again: only
   the missing pieces are published.
 - **Ship pending feature changesets** — dispatch the currently pinned
-  `version` with `publish=true`: no re-pin, just a new `@lightpanda/browser`
-  release consuming the changesets. This is also how a hotfix rides: land a
-  manual pin-back first (see below), then dispatch that older version.
+  `version` with `publish=true` and `consume_pending_changesets=true`: no
+  re-pin, just a new `@lightpanda/browser` release consuming the changesets.
+  This is also how a hotfix rides: land a manual pin-back first (see below),
+  then dispatch that older version with `consume_pending_changesets=true`.
 
 ## One-time setup
 
@@ -90,8 +94,9 @@ so make the first ride observable:
   `publish=true`.
 - **A released binary is bad**: never unpublish. Pin back: land a manual
   change (`node scripts/set-browser-version.mjs <older>` plus a changeset),
-  then dispatch that older version with `publish=true` — the guard rejects it
-  only while main still pins something newer.
+  then dispatch that older version with `publish=true` and
+  `consume_pending_changesets=true` — the guard rejects it only while main
+  still pins something newer.
 
 [browser-release.yml]: ../.github/workflows/browser-release.yml
 [lightpanda-io/browser]: https://github.com/lightpanda-io/browser

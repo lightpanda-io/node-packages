@@ -10,6 +10,10 @@ name: Browser release
 # - a new version with publish=true is a full release;
 # - the same version again only publishes what is still missing.
 #
+# Every ride bumps @lightpanda/browser with a patch changeset; pending feature
+# changesets join the ride only when consume_pending_changesets is set, so a
+# browser release never carries them by accident.
+#
 # The runbook is docs/releasing.md.
 
 on:
@@ -21,6 +25,10 @@ on:
         type: string
       publish:
         description: "publish the platform packages and @lightpanda/browser (otherwise bump, pack and test only)"
+        default: false
+        type: boolean
+      consume_pending_changesets:
+        description: "also consume the pending feature changesets (otherwise @lightpanda/browser gets a patch bump for the carried binary only)"
         default: false
         type: boolean
 
@@ -138,19 +146,28 @@ jobs:
           git add -A
           git commit -m "chore: pin browser binary $VERSION"
 
-      # Rides the same release as the pin bump, and lets a dispatch on the
-      # already pinned version release the pending changesets without a new
+      # Rides the same release as the pin bump, and lets a manual dispatch on
+      # the already pinned version release the pending changesets without a new
       # browser release.
-      - name: Consume the changesets
+      - name: Bump @lightpanda/browser
         env:
           GITHUB_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
+          CONSUME_PENDING: ${{ inputs.consume_pending_changesets }}
         run: |
           git config user.name "release-automation"
           git config user.email "noreply@lightpanda.io"
           printf -- '---\n"@lightpanda/browser": patch\n---\n\nbrowser binary updated to %s: https://github.com/lightpanda-io/browser/releases/tag/%s\n' \
             "$VERSION" "$VERSION" > ".changeset/browser-binary-$VERSION.md"
+          # A ride carrying a browser release bumps patch only: pending feature changesets
+          # are parked out of `changeset version`'s way and stay pending for a feature ride.
+          parked=$(mktemp -d)
+          if test "$CONSUME_PENDING" != true; then
+            find .changeset -maxdepth 1 -name '*.md' ! -name "browser-binary-$VERSION.md" -exec mv {} "$parked/" \;
+          fi
           changeset version
+          find "$parked" -name '*.md' -exec mv {} .changeset/ \;
+          rmdir "$parked"
 
       - name: Detect changes
         id: changes
@@ -180,6 +197,7 @@ jobs:
           VERSION: ${{ inputs.version }}
           PIN: ${{ steps.pin.outputs.version }}
           PUBLISH: ${{ inputs.publish }}
+          CONSUME_PENDING: ${{ inputs.consume_pending_changesets }}
         run: |
           branch="browser-release/$VERSION"
           git push --force-with-lease origin "HEAD:refs/heads/$branch"
@@ -188,12 +206,17 @@ jobs:
           else
             title="chore: pin browser binary $VERSION"
           fi
+          if test "$CONSUME_PENDING" = true; then
+            changesets="- consumes the pending changesets"
+          else
+            changesets="- bumps @lightpanda/browser with a patch changeset for the carried binary"
+          fi
           printf '%s\n' \
             "Automated release train for lightpanda-io/browser $VERSION (publish=$PUBLISH)." \
             "" \
             "- pins the platform packages and the optionalDependencies of @lightpanda/browser" \
             "- regenerates src/methods.ts from the binary" \
-            "- consumes the pending changesets" \
+            "$changesets" \
             "" \
             "The train keeps publishing only from the merge of this pull request." \
             > /tmp/train-body.md
