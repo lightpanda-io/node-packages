@@ -27,3 +27,8 @@ jobs:
       ref: ${{ github.sha }}
       publish: ${{ github.event_name == 'workflow_dispatch' && inputs.publish }}
     secrets: inherit
+    # The nested publish job mints an OIDC token for npm provenance; a call
+    # only passes down what its permissions declare.
+    permissions:
+      contents: read
+      id-token: write
