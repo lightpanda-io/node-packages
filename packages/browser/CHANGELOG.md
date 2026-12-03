@@ -1,11 +1,5 @@
 # @lightpanda/browser
 
-## 1.6.1
-
-### Patch Changes
-
-- browser binary updated to 1.0.6: https://github.com/lightpanda-io/browser/releases/tag/1.0.6
-
 ## 1.6.0
 
 ### Minor Changes
