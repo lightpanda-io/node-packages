@@ -53,6 +53,8 @@ See [benchmark details](https://github.com/lightpanda-io/demo)._
 
 ### Install
 
+Requires Node.js 22.23.4 or later.
+
 ```bash
 npm install @lightpanda/browser   # or: yarn add / pnpm add
 ```
@@ -65,7 +67,7 @@ To run another browser version, download it with the CLI; an installed binary
 takes precedence over the bundled one:
 
 ```bash
-npx @lightpanda/browser install [version]   # a release such as 0.4.1, nightly by default
+npx @lightpanda/browser install [version]   # a release such as 1.0.6, nightly by default
 npx @lightpanda/browser upgrade             # the latest nightly
 ```
 
