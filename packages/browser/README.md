@@ -200,9 +200,9 @@ server.bidiEndpoint // ws://127.0.0.1:<port>/session, the raw BiDi WebSocket
 await server.status() // { ready: true, message: '' }
 ```
 
-The browser serves the BiDi modules (`session`, `browser`, `browsingContext`,
-`script`, `input`) plus the classic session bootstrap (`POST /session` with
-the `webSocketUrl` capability), not the other classic WebDriver commands. Pass
+The browser serves WebDriver BiDi and classic WebDriver commands. Support is
+new and doesn't cover the full specs yet: if a command you need is missing,
+[open an issue](https://github.com/lightpanda-io/browser/issues). Pass
 `args: ['--protocol', 'cdp']` to serve CDP on the same port as well.
 
 ### Browser options
