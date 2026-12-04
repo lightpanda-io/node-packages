@@ -286,7 +286,7 @@ jobs:
     timeout-minutes: 10
     environment: npm
     permissions:
-      id-token: write # npm provenance
+      id-token: write # npm trusted publishing
       contents: read
     steps:
       - uses: actions/checkout@v4
@@ -302,6 +302,10 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           registry-url: https://registry.npmjs.org
+
+      # OIDC trusted publishing needs npm >= 11.5.1; node 22.23.4 bundles npm 10.
+      - name: Upgrade npm
+        run: npm install -g npm@latest
 
       - name: Install dependencies
         run: yarn install --immutable
@@ -327,10 +331,9 @@ jobs:
           }
 
       # Idempotent: versions already on npm are skipped by changeset publish.
+      # It authenticates through OIDC trusted publishing: the package's trusted
+      # publisher names browser-release.yml in the npm environment.
       - name: Publish
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_CONFIG_PROVENANCE: "true"
         run: |
           yarn build
           yarn changeset publish
