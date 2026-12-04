@@ -367,16 +367,18 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/pkgtest" && cd "$RUNNER_TEMP/pkgtest"
           npm init -y >/dev/null && npm pkg set type=module
-          for attempt in $(seq 1 5); do
+          # A fresh publish can take minutes to become visible through the
+          # registry; wait as long as the platform-packages wait does.
+          for attempt in $(seq 1 15); do
             if npm install "@lightpanda/browser@$VERSION"; then
               break
             fi
-            if test "$attempt" = 5; then
+            if test "$attempt" = 15; then
               echo "::error::@lightpanda/browser@$VERSION is not on npm"
               exit 1
             fi
-            echo "@lightpanda/browser@$VERSION is not on npm yet; retrying in 15s"
-            sleep 15
+            echo "@lightpanda/browser@$VERSION is not on npm yet; retrying in 20s"
+            sleep 20
           done
           cp "$GITHUB_WORKSPACE/packages/browser/test/smoke.mjs" .
           node smoke.mjs
