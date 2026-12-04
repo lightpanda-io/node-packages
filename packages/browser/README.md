@@ -118,7 +118,7 @@ any tool by name, and `browser.tools` lists them with their descriptions.
 
 Sessions are isolated browsing contexts (own page, cookies, memory) and run
 concurrently within one browser process. `Browser`, sessions and the servers
-below support `await using`:
+below support `await using` (Node.js 24 and later):
 
 ```ts
 await using browser = await Browser.launch({ obeyRobots: true })
