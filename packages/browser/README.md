@@ -53,6 +53,8 @@ See [benchmark details](https://github.com/lightpanda-io/demo)._
 
 ### Install
 
+Requires Node.js 22.23.4 or later.
+
 ```bash
 npm install @lightpanda/browser   # or: yarn add / pnpm add
 ```
@@ -65,7 +67,7 @@ To run another browser version, download it with the CLI; an installed binary
 takes precedence over the bundled one:
 
 ```bash
-npx @lightpanda/browser install [version]   # a release such as 0.4.1, nightly by default
+npx @lightpanda/browser install [version]   # a release such as 1.0.6, nightly by default
 npx @lightpanda/browser upgrade             # the latest nightly
 ```
 
@@ -116,7 +118,7 @@ any tool by name, and `browser.tools` lists them with their descriptions.
 
 Sessions are isolated browsing contexts (own page, cookies, memory) and run
 concurrently within one browser process. `Browser`, sessions and the servers
-below support `await using`:
+below support `await using` (Node.js 24 and later):
 
 ```ts
 await using browser = await Browser.launch({ obeyRobots: true })
@@ -198,9 +200,9 @@ server.bidiEndpoint // ws://127.0.0.1:<port>/session, the raw BiDi WebSocket
 await server.status() // { ready: true, message: '' }
 ```
 
-The browser serves the BiDi modules (`session`, `browser`, `browsingContext`,
-`script`, `input`) plus the classic session bootstrap (`POST /session` with
-the `webSocketUrl` capability), not the other classic WebDriver commands. Pass
+The browser serves WebDriver BiDi and classic WebDriver commands. Support is
+new and doesn't cover the full specs yet: if a command you need is missing,
+[open an issue](https://github.com/lightpanda-io/browser/issues). Pass
 `args: ['--protocol', 'cdp']` to serve CDP on the same port as well.
 
 ### Browser options
