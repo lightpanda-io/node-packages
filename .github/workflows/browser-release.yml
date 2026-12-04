@@ -143,6 +143,8 @@ jobs:
           node scripts/set-browser-version.mjs "$VERSION"
           node packages/browser/scripts/generate-methods.mjs packages/linux-x64/lightpanda
           yarn install
+          git config user.name "release-automation"
+          git config user.email "noreply@lightpanda.io"
           git add -A
           git commit -m "chore: pin browser binary $VERSION"
 
