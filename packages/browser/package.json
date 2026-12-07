@@ -63,7 +63,7 @@
     "vitest": "^3.2.7"
   },
   "dependencies": {
-    "yargs": "^18.0.0"
+    "yargs": "^18.2.0"
   },
   "optionalDependencies": {
     "@lightpanda/browser-darwin-arm64": "1.0.7",
