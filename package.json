@@ -39,5 +39,5 @@
     "node": ">=22.23.4",
     "yarn": "4.9"
   },
-  "packageManager": "yarn@4.9.2"
+  "packageManager": "yarn@4.9.4"
 }
