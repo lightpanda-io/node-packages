@@ -202,6 +202,7 @@ jobs:
         run: |
           yarn lint
           yarn typecheck
+          yarn build
           yarn test
 
       # A pull request so branch protection holds: required checks run, and
