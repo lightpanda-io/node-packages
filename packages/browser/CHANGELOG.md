@@ -1,5 +1,15 @@
 # @lightpanda/browser
 
+## 2.0.2
+
+### Patch Changes
+
+- browser binary updated to 1.0.7: https://github.com/lightpanda-io/browser/releases/tag/1.0.7
+
+- [#58](https://github.com/lightpanda-io/node-packages/pull/58) [`5af504c`](https://github.com/lightpanda-io/node-packages/commit/5af504cab76942b0a83e3ed275a62fe0f95c06d7) Thanks [@nrigaudiere](https://github.com/nrigaudiere)! - Chore: update dependencies (yargs 18.2.0, terser 5.51.4, dev tooling refresh)
+
+- [#57](https://github.com/lightpanda-io/node-packages/pull/57) [`0d720aa`](https://github.com/lightpanda-io/node-packages/commit/0d720aa7c6a3d819b969ff3ae4ea94222080fe46) Thanks [@nrigaudiere](https://github.com/nrigaudiere)! - Docs: refreshed README header (project positioning, License and Discord badges) and benchmark section (updated figures and links)
+
 ## 2.0.1
 
 ### Patch Changes
