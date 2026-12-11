@@ -1,6 +1,6 @@
 {
   "name": "@lightpanda/browser",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "description": "Lightpanda for Node.js",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -66,9 +66,9 @@
     "yargs": "^18.2.0"
   },
   "optionalDependencies": {
-    "@lightpanda/browser-darwin-arm64": "1.0.7",
-    "@lightpanda/browser-darwin-x64": "1.0.7",
-    "@lightpanda/browser-linux-arm64": "1.0.7",
-    "@lightpanda/browser-linux-x64": "1.0.7"
+    "@lightpanda/browser-darwin-arm64": "1.0.8",
+    "@lightpanda/browser-darwin-x64": "1.0.8",
+    "@lightpanda/browser-linux-arm64": "1.0.8",
+    "@lightpanda/browser-linux-x64": "1.0.8"
   }
 }
