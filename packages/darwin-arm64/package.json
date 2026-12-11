@@ -1,6 +1,6 @@
 {
   "name": "@lightpanda/browser-darwin-arm64",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "Lightpanda browser binary for macOS arm64. Installed by @lightpanda/browser; do not depend on it directly.",
   "license": "AGPL-3.0",
   "homepage": "https://lightpanda.io",
