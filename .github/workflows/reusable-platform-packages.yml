@@ -5,9 +5,9 @@ name: Reusable platform packages
 # each platform. Called by platform-packages.yml on every push to main and on
 # manual dispatch, and by browser-release.yml for a release. Publishing only
 # happens when the caller passes publish=true, and is idempotent: platform
-# packages already on npm are skipped. Callers must pass `secrets: inherit`
-# for NPM_TOKEN, and grant the call `contents: read` and `id-token: write`:
-# the nested publish job mints an OIDC token for npm provenance.
+# packages already on npm are skipped. Callers must grant the call
+# `contents: read` and `id-token: write`: the nested publish job authenticates
+# through OIDC trusted publishing, no npm token involved.
 
 on:
   workflow_call:
@@ -185,27 +185,29 @@ jobs:
     timeout-minutes: 10
     environment: npm
     permissions:
-      id-token: write # npm provenance
+      id-token: write # npm trusted publishing
       contents: read
     steps:
-      # registry-url makes setup-node write an .npmrc that reads NODE_AUTH_TOKEN.
+      # registry-url pins the registry in setup-node's .npmrc.
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
           registry-url: https://registry.npmjs.org
+
+      # OIDC trusted publishing needs npm >= 11.5.1; node 22.23.4 bundles npm 10.
+      - name: Upgrade npm
+        run: npm install -g npm@latest
 
       - uses: actions/download-artifact@v4
         with:
           name: tarballs
           path: tarballs
 
-      # @lightpanda/browser itself is released by browser-release.yml, the
-      # release train. NPM_TOKEN is a secret of the npm environment. Already
-      # published versions are skipped, so an interrupted release can be
-      # replayed by dispatching the same version again.
+      # Publishing authenticates via OIDC trusted publishing: each package's
+      # trusted publishers must name the caller workflows (browser-release.yml
+      # and platform-packages.yml). Already published versions are skipped, so
+      # an interrupted release can be replayed by dispatching the same version.
       - name: Publish
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           for tgz in tarballs/lightpanda-browser-linux-*.tgz tarballs/lightpanda-browser-darwin-*.tgz; do
             base=$(basename "$tgz" .tgz)
