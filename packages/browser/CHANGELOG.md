@@ -1,5 +1,11 @@
 # @lightpanda/browser
 
+## 2.0.6
+
+### Patch Changes
+
+- browser binary updated to 1.0.11: https://github.com/lightpanda-io/browser/releases/tag/1.0.11
+
 ## 2.0.5
 
 ### Patch Changes
