@@ -41,6 +41,10 @@ const JSON_TOOLS = new Set([
   'structuredData',
 ])
 
+// A goto that landed on an error page or a bot challenge is an MCP error, but
+// here it resolves with the page: the caller reads the status and decides.
+const PAGE_ERRORS = new Set(['http_error', 'blocked'])
+
 /** An isolated browsing context (own page, cookies, memory), from {@link Browser.newSession}. */
 export class Session extends SessionMethods {
   #client: Client
@@ -102,7 +106,9 @@ export class Session extends SessionMethods {
       .filter(part => part.type === 'text')
       .map(part => part.text ?? '')
       .join('\n')
-    if (result?.isError) throw new ToolError(text || `${tool} failed`)
+    if (result?.isError && !PAGE_ERRORS.has(result._meta?.['io.lightpanda/errorCode'])) {
+      throw new ToolError(text || `${tool} failed`)
+    }
     const images = content
       .filter(part => part.type === 'image')
       .map(part => Buffer.from(part.data ?? '', 'base64'))

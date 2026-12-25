@@ -94,6 +94,12 @@ describe.skipIf(NO_BINARY)('Browser', () => {
     await expect(page.extract({ schema: { nope: '#does-not-exist' } })).rejects.toThrow(ToolError)
   })
 
+  test('goto to an error page resolves with its status', async () => {
+    const browser = await getBrowser()
+    await using page = await browser.newSession()
+    expect(await page.goto({ url: `${await fixtureServer()}/nope.html` })).toMatch(/HTTP 404/)
+  })
+
   test('an unknown tool rejects with ToolError', async () => {
     const browser = await getBrowser()
     await using page = await browser.newSession()
