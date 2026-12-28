@@ -63,9 +63,12 @@ is therefore safe: it republishes only what is missing.
 2. The **distribution** app of lightpanda-io/browser, granted to
    `node-packages` with Actions write, so their release workflow can dispatch
    the train (the same pattern as their homebrew, docker and python packages).
-3. The `npm` environment: an `NPM_TOKEN` allowed to publish under
-   `@lightpanda`, and optionally required approvers — the only human gate left
-   in the flow.
+3. Trusted publishers on npmjs.com: `@lightpanda/browser` trusts the
+   `browser-release.yml` workflow, and each `@lightpanda/browser-<platform>`
+   package trusts both `browser-release.yml` and `platform-packages.yml`
+   (validation follows the calling workflow), all named with the `npm`
+   environment. Optionally require approvers on the environment — the only
+   human gate left in the flow.
 4. If main requires status checks, enable repository auto-merge (the step
    merges with `--auto`); if main requires pull request reviews with auto-merge
    off, the merge step fails on purpose instead of bypassing protection.
